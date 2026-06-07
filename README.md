@@ -26,7 +26,7 @@ The gateway already ships with `jq`, `mca-dump`, and `mongo`, which the skill's 
 ## Install
 
 ```bash
-git clone https://github.com/<you>/claude-unifi-skill.git
+git clone https://github.com/leipold-us/claude-unifi-skill.git
 cd claude-unifi-skill
 ./install.sh
 ```
