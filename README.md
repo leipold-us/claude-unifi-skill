@@ -47,6 +47,26 @@ It reads this from the gateway's own `wan-diag-dhcp.log`, which usually goes bac
 
 Cross-checks the controller's device records (`last_seen`, firmware) against a live ping of each AP, so "down" means actually unreachable — not just stale UI state.
 
+### "Bring that dead AP back"
+
+A full recovery, end to end — diagnose, act (with confirmation), verify:
+
+> **You:** the Studio AP is down — can you fix it?
+>
+> **Claude:** Confirmed down: its MAC isn't in the gateway's neighbor table at any IP, and the controller logged it disconnecting ~10 days ago. It hangs off **port 4 of the `Studio` switch** (last-known uplink). Two options:
+> - **A — power-cycle just PoE port 4** (recommended): drops power to that one AP for a few seconds.
+> - **B — reboot the whole switch**: takes *every* device on it offline ~1–2 min.
+>
+> Which do you want? Both change live state, so I'll wait for your call.
+>
+> **You:** reboot the switch
+>
+> **Claude:** Rebooting `Studio` switch… it dropped at t+15s, back up at t+75s. The AP needs a couple more minutes to boot — watching… 
+>
+> ✅ **AP recovered:** `192.168.1.x` answering (0% loss), controller `last_seen` 1 min ago. Bonus: it pulled a pending firmware update on the way up, so it's now current. Port 4 PoE reads healthy (8.8 W, Class 4).
+
+What made this work: it found the AP by **MAC** (not a stale IP), identified the exact **switch + port** from the controller's uplink record, used `swctrl` to read PoE/link, **asked before** the disruptive action, and knew an AP takes longer to boot than the switch — so it waited instead of declaring failure. Device SSH uses the key pushed via *Device Authentication* (works on switches/APs, survives reboots).
+
 ### Other things to ask
 
 - *"how's the gateway?"* — load, memory, temp, top processes
