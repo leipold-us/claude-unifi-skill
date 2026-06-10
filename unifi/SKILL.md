@@ -36,6 +36,10 @@ UniFi gateways only accept SSH after you enable it, and most UniFi OS versions e
 
 **Persistence caveat:** the key lands in `/root/.ssh/authorized_keys`, which a **firmware update or full reboot can wipe**. If `ssh udm` later fails with `Permission denied (publickey)`, re-run step 3 (needs the device SSH password again).
 
+### Reaching the switches and APs too
+
+The gateway is just one device. To SSH into adopted **switches and access points**, don't copy keys to each — use the console's key push: **Settings → System → Advanced → Device Authentication** lets you add an SSH public key that propagates to `/etc/dropbear/authorized_keys` on every adopted device (and survives their reboots). The login user there is the **configured username (not `root`)**. Full setup, reusable per-device SSH aliases, PoE/link diagnostics, and a safe down-AP recovery flow are in **devices.md**.
+
 ## Discover device specifics (run once per gateway)
 
 ```bash
@@ -61,6 +65,8 @@ On a UDM Pro the WAN is the SFP+ port `eth8`; LAN is `br0` (192.168.1.1/24). Don
 | top talkers / bandwidth hogs | **reports.md** → Top talkers |
 | detailed threat report (attackers, targets) | **reports.md** → Threat detail |
 | list my APs / switches / firmware versions | **reports.md** → Infrastructure inventory |
+| WiFi health / is an AP down / recover an AP | **devices.md** (PoE diagnostics, reboot, recovery) |
+| SSH into a switch/AP / reboot a device | **devices.md** |
 | VPN tunnels / port forwards / firewall | **reports.md** → VPN/Port forwards/Firewall |
 | anything log-related, "check the logs", a service/time window | **logs.md** (full catalog) |
 

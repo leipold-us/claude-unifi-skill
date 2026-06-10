@@ -36,6 +36,16 @@ ssh udm "mongo --quiet --port 27117 ace --eval 'db.device.find({},{name:1,model:
 ```
 `type` is `uap` (access point), `usw` (switch), `udm` (the gateway itself). The `device` collection holds **config/inventory** (reliable for model/firmware/IP) — live fields like client count and up/down state are not dependable here. For liveness, ping each device IP or check the gateway's client table; for full live stats use the console. Mixed firmware versions across same-model devices are a cue that some need updating (confirm in console before updating anything).
 
+> **Always report the `type` and the *full* device name.** Names collide — e.g. a switch named "Studio" and an access point named "AP - Studio" are different devices. Shortening either to "Studio" will mislead about which one is up or down. Keep `ap`/`sw` + the exact name.
+
+### WiFi health — is any AP down?
+
+Combine the controller's `last_seen` with a live ping (a device is "down" only if it's actually unreachable, not just stale in the UI):
+```bash
+ssh udm 'now=$(date +%s); mongo --quiet --port 27117 ace --eval "db.device.find({type:\"uap\"},{name:1,model:1,version:1,ip:1,last_seen:1,_id:0}).forEach(function(d){print([(d.ip||\"-\"),(d.name||\"?\"),d.model,(\"v\"+(d.version||\"?\")),(d.last_seen||0)].join(\"|\"))})" | while IFS="|" read ip name model ver ls; do ping -c1 -W1 "$ip" >/dev/null 2>&1 && st="UP  " || st="DOWN"; if [ "${ls:-0}" -gt 0 ] 2>/dev/null; then age=$(( (now-ls)/3600 )); seen="${age}h"; else seen="never"; fi; printf "%s  %-15s %-22s %-8s seen=%s ago\n" "$st" "$ip" "$name" "$ver" "$seen"; done'
+```
+A DOWN one that was healthy until recently is the actionable case. If it's down but its switch port shows PoE on and a link (see **devices.md** → PoE diagnostics), it's hung/mid-boot rather than unpowered. Recovery flow is in **devices.md**.
+
 ## VPN / Port forwards / Firewall
 
 **VPN tunnels:**

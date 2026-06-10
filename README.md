@@ -12,8 +12,49 @@ Everything is **read-only by default** — the skill never reboots, updates, or 
 - **WAN / internet** — public IP, speed-test history, and **how long your IP has held** (from the device's own DHCP log, often months)
 - **Security** — IDS/IPS threats: top attackers, most-targeted hosts, categories
 - **Infrastructure** — every adopted AP and switch with model + firmware (via the controller's MongoDB)
+- **Device management** — SSH into adopted switches/APs (the right way, via Device Authentication key push), PoE/link diagnostics, and a safe down-AP recovery flow (find → diagnose → power-cycle/reboot)
 - **VPN / port forwards / firewall** — WireGuard/IPsec tunnels, NAT forwards with labels, firewall summary
 - **Logs** — a full catalog of every log on the device and how to read it
+
+## Examples
+
+Real interactions (IPs/names sanitized). You just ask in plain language; Claude runs the read-only checks over SSH and summarizes.
+
+### "How long have I had my current public IP?"
+
+> **You:** has my WAN IP ever changed? how long have I had it?
+>
+> **Claude:** Your public IP is **`203.0.113.45`**, and it has **never changed** in the device's retained history — every one of the 3,700+ DHCP renewals logged since **Jan 3** is the same address. That's ~5 months, which is as far back as the logs go; it's almost certainly been stable longer. Typical for ISPs that tie the lease to your modem/ONT — it renews the same IP every couple of hours rather than handing out a new one.
+
+It reads this from the gateway's own `wan-diag-dhcp.log`, which usually goes back months — no external lookups, no guessing.
+
+### "Review my WiFi health — any problem APs?"
+
+> **You:** can you review the WiFi health? any problem APs?
+>
+> **Claude:** **8 access points adopted · 5 up · 3 down.**
+>
+> 🔴 **Offline:**
+> | AP | Model | Last seen | Notes |
+> |---|---|---|---|
+> | Office | U7PRO | ~10 days ago | Was healthy, dropped off recently — check PoE/cable first |
+> | Bedroom | U7PG2 | none recorded | Down long enough to have no last-seen; stuck on old firmware |
+> | Patio | U7PG2 | none recorded | Same pattern — likely unplugged/retired |
+>
+> 🟢 **Healthy:** Living Room, Garage, Kitchen, Hall, Basement — all current firmware, seen seconds ago.
+>
+> The recently-dropped one is the most actionable; the two with no last-seen and old firmware look long-dead. Want me to check which switch ports they hang off, to tell a PoE problem from an AP problem?
+
+Cross-checks the controller's device records (`last_seen`, firmware) against a live ping of each AP, so "down" means actually unreachable — not just stale UI state.
+
+### Other things to ask
+
+- *"how's the gateway?"* — load, memory, temp, top processes
+- *"who are my top bandwidth users?"* — top talkers by total bytes
+- *"any threats blocked today?"* — IDS/IPS: top attackers, most-targeted hosts
+- *"list my APs and switches with firmware versions"*
+- *"show my port forwards"* / *"are any VPN tunnels up?"*
+- *"check the logs for anything around 3am"*
 
 ## Requirements
 
